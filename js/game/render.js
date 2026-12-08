@@ -72,7 +72,19 @@ export class Renderer {
     return c;
   }
 
-  draw(g) {
+  // Where to draw something that moves: `alpha` of the way from where it was before the last game
+  // step to where it is now (see Game.keepPrevious), plus `off`, snapped to a whole screen pixel.
+  // Snapping to screen pixels rather than game pixels (each about 2-3 screen pixels) lets things
+  // glide in even steps instead of hopping.
+  pos(prev, cur, off = 0) {
+    const from = prev === undefined ? cur : prev;
+    const v = from + (cur - from) * this.alpha + off;
+    return Math.round(v * this.scale) / this.scale;
+  }
+
+  // alpha: how far the screen is between the last two game steps (0 to 1), for smooth movement.
+  draw(g, alpha = 1) {
+    this.alpha = alpha;
     const ctx = this.ctx;
     ctx.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -147,7 +159,7 @@ export class Renderer {
     const p = g.paddle;
     const e = g.effects;
     const w = Math.round(p.w);
-    const x = Math.round(p.x - w / 2);
+    const x = this.pos(p.px, p.x, -w / 2);
     const y = PADDLE_Y;
     const h = PADDLE_H;
     const rot = e.width === 'rot';
@@ -188,8 +200,9 @@ export class Renderer {
       this.cache.set(key, spr);
     }
     ctx.globalAlpha = g.effects.linkrot > 0 ? 0.18 : 1; // link rot: the ball fades to a faint ghost while it lasts
+    const size = spr.width / this.scale; // one sprite pixel per screen pixel: no resizing, so no shimmer
     for (const b of g.balls) {
-      ctx.drawImage(spr, Math.round(b.x) - BALL_R - 1, Math.round(b.y) - BALL_R - 1, BALL_R * 2 + 2, BALL_R * 2 + 2);
+      ctx.drawImage(spr, this.pos(b.px, b.x, -BALL_R - 1), this.pos(b.py, b.y, -BALL_R - 1), size, size);
     }
     ctx.globalAlpha = 1;
   }
@@ -197,18 +210,20 @@ export class Renderer {
   drawPills(g) {
     const ctx = this.ctx;
     for (const p of g.pills) {
-      const x = Math.round(p.x - p.w / 2);
-      const y = Math.round(p.y - p.h / 2);
+      const x = this.pos(p.px, p.x, -p.w / 2);
+      const y = this.pos(p.py, p.y, -p.h / 2);
+      const cx = x + p.w / 2;
+      const cy = y + p.h / 2;
       if (p.file) {
         const page = this.pages.find((q) => q.id === p.file);
         drawPill(ctx, x, y, p.w, p.h, T.filePill.base, T.filePill.hi, T.filePill.lo, T.text, 2);
         drawDocIcon(ctx, x + 11, y + 4, 11, p.h - 8, T.text);
-        text(ctx, page ? page.pill : 'FILE', x + p.w / 2 + 9, p.y + 0.5, 11, T.ink);
+        text(ctx, page ? page.pill : 'FILE', cx + 9, cy + 0.5, 11, T.ink);
       } else {
         const def = POWERUPS[p.kind];
         const col = color(def.good ? def.color : 'danger');
         drawPill(ctx, x, y, p.w, p.h, col, lighten(col, 0.55), darken(col, 0.45), T.ink, 1);
-        text(ctx, def.label, p.x, p.y + 0.5, 11, !def.good || isDark(col) ? T.text : T.ink);
+        text(ctx, def.label, cx, cy + 0.5, 11, !def.good || isDark(col) ? T.text : T.ink);
       }
     }
   }
@@ -216,10 +231,12 @@ export class Renderer {
   drawLasers(g) {
     const ctx = this.ctx;
     for (const z of g.lasers) {
+      const x = this.pos(z.px, z.x);
+      const y = this.pos(z.py, z.y);
       ctx.fillStyle = T.laser;
-      ctx.fillRect(Math.round(z.x) - 1, Math.round(z.y) - 10, 3, 12);
+      ctx.fillRect(x - 1, y - 10, 3, 12);
       ctx.fillStyle = T.laserCore;
-      ctx.fillRect(Math.round(z.x), Math.round(z.y) - 10, 1, 12);
+      ctx.fillRect(x, y - 10, 1, 12);
     }
   }
 
@@ -265,9 +282,10 @@ export class Renderer {
     d.fillStyle = T.darkness;
     d.fillRect(FIELD.x, FIELD.y, FIELD.w, FIELD.h);
     d.globalCompositeOperation = 'destination-out';
-    const lights = g.balls.map((b) => [b.x, b.y, 120]);
-    lights.push([g.paddle.x, PADDLE_Y, 90]);
-    for (const p of g.pills) lights.push([p.x, p.y, 40]);
+    // The lights follow the same in-between positions as the things they light (see pos).
+    const lights = g.balls.map((b) => [this.pos(b.px, b.x), this.pos(b.py, b.y), 120]);
+    lights.push([this.pos(g.paddle.px, g.paddle.x), PADDLE_Y, 90]);
+    for (const p of g.pills) lights.push([this.pos(p.px, p.x), this.pos(p.py, p.y), 40]);
     for (const [x, y, r] of lights) {
       const grd = d.createRadialGradient(x, y, 0, x, y, r);
       grd.addColorStop(0, 'rgba(0,0,0,1)');

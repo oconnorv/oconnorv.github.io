@@ -183,6 +183,7 @@ export class Game {
 
   step(dt = C.STEP) {
     this.t += dt;
+    if (!this.headless) this.keepPrevious();
     if (this.paused) return;
     this.updateFx(dt);
     if (this.mode === 'play') this.updatePlay(dt);
@@ -191,6 +192,16 @@ export class Game {
       this.clearT -= dt;
       if (this.clearT <= 0) this.afterClear();
     }
+  }
+
+  // Remember where the moving things were before this step. The game moves in fixed steps but the
+  // screen refreshes on its own schedule, so the renderer draws them part-way between the two
+  // (Renderer.pos) and they move the same distance every frame. While paused, before and now match.
+  keepPrevious() {
+    for (const b of this.balls) { b.px = b.x; b.py = b.y; }
+    for (const p of this.pills) { p.px = p.x; p.py = p.y; }
+    for (const z of this.lasers) { z.px = z.x; z.py = z.y; }
+    this.paddle.px = this.paddle.x;
   }
 
   updatePlay(dt) {

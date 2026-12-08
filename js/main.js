@@ -177,7 +177,7 @@ function tick(now) {
   // A paused game is a still picture: draw it once, then leave the screen alone until something changes.
   const pausedFor = game.paused ? game.pauseReason : '';
   if (!pausedFor || pausedFor !== still) {
-    renderer.draw(game);
+    renderer.draw(game, acc / STEP); // how far between game steps this frame is, for smooth movement
     still = pausedFor;
   }
   syncHudLinks();
