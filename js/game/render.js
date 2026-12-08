@@ -13,9 +13,22 @@ const HUD_LY = 15;
 const HUD_VY = 39;
 const HUD_FILES_X = 512;
 
-// The ball is a 6x6 grid of 2px "pixels" (12px across, matching BALL_R).
-const DISC = ['..##..', '.####.', '######', '######', '.####.', '..##..'];
-const DISC_SHADE = ['......', '......', '.....#', '....##', '...##.', '......'];
+// The ball: a 12x12 pixel circle (12px across, matching BALL_R), face '#' with a shaded crescent 's'
+// on the lower right. Drawn once with a 1px dark outline (drawBallSprite) and cached.
+const BALL = [
+  '....####....',
+  '..########..',
+  '.#########s.',
+  '.#########s.',
+  '##########ss',
+  '##########ss',
+  '##########ss',
+  '##########ss',
+  '.########ss.',
+  '.#######sss.',
+  '..ssssssss..',
+  '....ssss....',
+];
 
 // The title screen's falling bits: the width of a column and the distance from one bit to the next.
 const RAIN_W = 12;
@@ -167,37 +180,16 @@ export class Renderer {
   drawBalls(g) {
     const ctx = this.ctx;
     const crawl = g.effects.crawl > 0;
-    const hidden = g.effects.linkrot > 0;
-    const bs = crawl ? T.ballCrawl : T.ball;
-    const trailColor = bs.trail;
-    const face = bs.face;
-    const shade = bs.shade;
+    const key = crawl ? 'ball|crawl' : 'ball';
+    let spr = this.cache.get(key);
+    if (!spr) {
+      const bs = crawl ? T.ballCrawl : T.ball;
+      spr = this.layer(BALL_R * 2 + 2, BALL_R * 2 + 2, (x) => drawBallSprite(x, bs.face, bs.shade));
+      this.cache.set(key, spr);
+    }
+    ctx.globalAlpha = g.effects.linkrot > 0 ? 0.18 : 1; // link rot: the ball fades to a faint ghost while it lasts
     for (const b of g.balls) {
-      ctx.globalAlpha = hidden ? 0.18 : 1; // link rot: the ball fades to a faint ghost while it lasts
-      const tr = b.trail;
-      if (!hidden && !b.stuck && tr.length >= 4) {
-        ctx.font = font(8);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const n = tr.length / 2;
-        for (let i = 0; i < n - 1; i += 3) {
-          const tx = tr[i * 2], ty = tr[i * 2 + 1];
-          const bit = (Math.floor(tx / 9) + Math.floor(ty / 7)) & 1 ? '1' : '0';
-          ctx.fillStyle = `rgba(${trailColor},${((i / n) * 0.7).toFixed(3)})`;
-          ctx.fillText(bit, Math.round(tx), Math.round(ty));
-        }
-      }
-      const x0 = Math.round(b.x) - BALL_R;
-      const y0 = Math.round(b.y) - BALL_R;
-      ctx.fillStyle = T.ink;
-      for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
-        if (DISC[r][c] === '#') ctx.fillRect(x0 + c * 2 - 1, y0 + r * 2 - 1, 4, 4);
-      }
-      for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {
-        if (DISC[r][c] !== '#') continue;
-        ctx.fillStyle = DISC_SHADE[r][c] === '#' ? shade : face;
-        ctx.fillRect(x0 + c * 2, y0 + r * 2, 2, 2);
-      }
+      ctx.drawImage(spr, Math.round(b.x) - BALL_R - 1, Math.round(b.y) - BALL_R - 1, BALL_R * 2 + 2, BALL_R * 2 + 2);
     }
     ctx.globalAlpha = 1;
   }
@@ -742,4 +734,21 @@ function drawMiniPaddle(ctx, x, y) {
   ctx.fillStyle = T.paddleCap;
   ctx.fillRect(x, y - 4, 5, 8);
   ctx.fillRect(x + 15, y - 4, 5, 8);
+}
+
+// The ball sprite (see BALL): a 1px dark outline, the whole ball in its face colour, then the
+// shaded crescent on top. Each colour is filled as one shape, so no seams show between pixels
+// when the screen's scale isn't a whole number.
+function drawBallSprite(ctx, face, shade) {
+  const fill = (color, pick, grow) => {
+    ctx.beginPath();
+    for (let r = 0; r < 12; r++) for (let c = 0; c < 12; c++) {
+      if (pick(BALL[r][c])) ctx.rect(c + 1 - grow, r + 1 - grow, 1 + grow * 2, 1 + grow * 2);
+    }
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+  fill(T.ink, (p) => p !== '.', 1);
+  fill(face, (p) => p !== '.', 0);
+  fill(shade, (p) => p === 's', 0);
 }

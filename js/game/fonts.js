@@ -1,5 +1,5 @@
 // The display font, VT323, for everything the game draws as text: title, scoreboard, level cards,
-// messages, power-up labels, the bit trail. The page sets the same font in css/site.css (--display).
+// messages, power-up labels, the falling bits. The page sets the same font in css/site.css (--display).
 // VT323 has one weight, and its capitals are small for its size, so the game asks for the size the
 // layout wants and font() scales it up.
 const FAMILY = 'VT323, "Courier New", monospace';
