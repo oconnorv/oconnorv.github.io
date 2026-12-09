@@ -167,9 +167,15 @@ function syncHudLinks() {
 
 let last = performance.now();
 let acc = 0;
+let frameTime = 1 / 60; // the time one screen refresh takes, smoothed
 function tick(now) {
-  acc += Math.min(0.1, (now - last) / 1000);
+  const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  // The browser's frame times wobble by a fraction of a millisecond, which shows as tiny changes in
+  // the ball's speed. Small wobbles are averaged out; real changes (a dropped frame, a new refresh
+  // rate) pass straight through. Over time the game clock still keeps pace with real time.
+  frameTime = Math.abs(dt - frameTime) < frameTime * 0.2 ? frameTime + (dt - frameTime) * 0.1 : dt;
+  acc += frameTime;
   while (acc >= STEP) {
     game.step(STEP);
     acc -= STEP;

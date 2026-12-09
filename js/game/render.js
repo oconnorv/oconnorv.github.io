@@ -13,23 +13,6 @@ const HUD_LY = 15;
 const HUD_VY = 39;
 const HUD_FILES_X = 512;
 
-// The ball: a 12x12 pixel circle (12px across, matching BALL_R), face '#' with a shaded crescent 's'
-// on the lower right. Drawn once with a 1px dark outline (drawBallSprite) and cached.
-const BALL = [
-  '....####....',
-  '..########..',
-  '.#########s.',
-  '.#########s.',
-  '##########ss',
-  '##########ss',
-  '##########ss',
-  '##########ss',
-  '.########ss.',
-  '.#######sss.',
-  '..ssssssss..',
-  '....ssss....',
-];
-
 // The title screen's falling bits: the width of a column and the distance from one bit to the next.
 const RAIN_W = 12;
 const RAIN_STEP = 11;
@@ -72,14 +55,17 @@ export class Renderer {
     return c;
   }
 
-  // Where to draw something that moves: `alpha` of the way from where it was before the last game
-  // step to where it is now (see Game.keepPrevious), plus `off`, snapped to a whole screen pixel.
-  // Snapping to screen pixels rather than game pixels (each about 2-3 screen pixels) lets things
-  // glide in even steps instead of hopping.
+  // Where something that moves is this frame: `alpha` of the way from where it was before the last
+  // game step to where it is now (see Game.keepPrevious). The game moves in fixed steps but the
+  // screen refreshes on its own schedule; drawing in between makes things move evenly.
+  at(prev, cur) {
+    return prev === undefined ? cur : prev + (cur - prev) * this.alpha;
+  }
+
+  // The same, plus `off`, snapped to a whole screen pixel: for crisp shapes like the paddle and the
+  // capsules. Screen pixels rather than game pixels (each about 2-3 screen pixels), so they glide.
   pos(prev, cur, off = 0) {
-    const from = prev === undefined ? cur : prev;
-    const v = from + (cur - from) * this.alpha + off;
-    return Math.round(v * this.scale) / this.scale;
+    return Math.round((this.at(prev, cur) + off) * this.scale) / this.scale;
   }
 
   // alpha: how far the screen is between the last two game steps (0 to 1), for smooth movement.
@@ -191,19 +177,10 @@ export class Renderer {
 
   drawBalls(g) {
     const ctx = this.ctx;
-    const crawl = g.effects.crawl > 0;
-    const key = crawl ? 'ball|crawl' : 'ball';
-    let spr = this.cache.get(key);
-    if (!spr) {
-      const bs = crawl ? T.ballCrawl : T.ball;
-      spr = this.layer(BALL_R * 2 + 2, BALL_R * 2 + 2, (x) => drawBallSprite(x, bs.face, bs.shade));
-      this.cache.set(key, spr);
-    }
+    const bs = g.effects.crawl > 0 ? T.ballCrawl : T.ball;
     ctx.globalAlpha = g.effects.linkrot > 0 ? 0.18 : 1; // link rot: the ball fades to a faint ghost while it lasts
-    const size = spr.width / this.scale; // one sprite pixel per screen pixel: no resizing, so no shimmer
-    for (const b of g.balls) {
-      ctx.drawImage(spr, this.pos(b.px, b.x, -BALL_R - 1), this.pos(b.py, b.y, -BALL_R - 1), size, size);
-    }
+    // Exactly where it is, not snapped to a pixel: it moves the same distance every frame.
+    for (const b of g.balls) drawBall(ctx, this.at(b.px, b.x), this.at(b.py, b.y), bs.face, bs.shade);
     ctx.globalAlpha = 1;
   }
 
@@ -282,10 +259,10 @@ export class Renderer {
     d.fillStyle = T.darkness;
     d.fillRect(FIELD.x, FIELD.y, FIELD.w, FIELD.h);
     d.globalCompositeOperation = 'destination-out';
-    // The lights follow the same in-between positions as the things they light (see pos).
-    const lights = g.balls.map((b) => [this.pos(b.px, b.x), this.pos(b.py, b.y), 120]);
-    lights.push([this.pos(g.paddle.px, g.paddle.x), PADDLE_Y, 90]);
-    for (const p of g.pills) lights.push([this.pos(p.px, p.x), this.pos(p.py, p.y), 40]);
+    // The lights follow the same in-between positions as the things they light (see at).
+    const lights = g.balls.map((b) => [this.at(b.px, b.x), this.at(b.py, b.y), 120]);
+    lights.push([this.at(g.paddle.px, g.paddle.x), PADDLE_Y, 90]);
+    for (const p of g.pills) lights.push([this.at(p.px, p.x), this.at(p.py, p.y), 40]);
     for (const [x, y, r] of lights) {
       const grd = d.createRadialGradient(x, y, 0, x, y, r);
       grd.addColorStop(0, 'rgba(0,0,0,1)');
@@ -754,19 +731,24 @@ function drawMiniPaddle(ctx, x, y) {
   ctx.fillRect(x + 15, y - 4, 5, 8);
 }
 
-// The ball sprite (see BALL): a 1px dark outline, the whole ball in its face colour, then the
-// shaded crescent on top. Each colour is filled as one shape, so no seams show between pixels
-// when the screen's scale isn't a whole number.
-function drawBallSprite(ctx, face, shade) {
-  const fill = (color, pick, grow) => {
-    ctx.beginPath();
-    for (let r = 0; r < 12; r++) for (let c = 0; c < 12; c++) {
-      if (pick(BALL[r][c])) ctx.rect(c + 1 - grow, r + 1 - grow, 1 + grow * 2, 1 + grow * 2);
-    }
-    ctx.fillStyle = color;
-    ctx.fill();
-  };
-  fill(T.ink, (p) => p !== '.', 1);
-  fill(face, (p) => p !== '.', 0);
-  fill(shade, (p) => p === 's', 0);
+// The ball, centred on (x, y): a 1px dark outline, then the shade colour with the face drawn over
+// it slightly up and to the left, leaving a shaded crescent on the lower right. Smooth circles at
+// the exact position (not snapped to pixels), so the ball looks the same wherever it is between
+// pixels and moves evenly.
+function drawBall(ctx, x, y, face, shade) {
+  ctx.fillStyle = T.ink;
+  ctx.beginPath();
+  ctx.arc(x, y, BALL_R + 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, BALL_R, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = shade;
+  ctx.fill();
+  ctx.fillStyle = face;
+  ctx.beginPath();
+  ctx.arc(x - 1.2, y - 1.2, BALL_R - 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
