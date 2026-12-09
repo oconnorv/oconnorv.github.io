@@ -13,6 +13,10 @@ const HUD_LY = 15;
 const HUD_VY = 39;
 const HUD_FILES_X = 512;
 
+// Falling capsules: drawn at this share of the area that catches them, with labels this size.
+const PILL_DRAWN = 0.85;
+const PILL_TEXT = 10;
+
 // The title screen's falling bits: the width of a column and the distance from one bit to the next.
 const RAIN_W = 12;
 const RAIN_STEP = 11;
@@ -184,23 +188,27 @@ export class Renderer {
     ctx.globalAlpha = 1;
   }
 
+  // Capsules are drawn at PILL_DRAWN of the area that catches them (p.w x p.h), centred on it, so
+  // they look a little smaller while catching them stays exactly as easy.
   drawPills(g) {
     const ctx = this.ctx;
     for (const p of g.pills) {
-      const x = this.pos(p.px, p.x, -p.w / 2);
-      const y = this.pos(p.py, p.y, -p.h / 2);
-      const cx = x + p.w / 2;
-      const cy = y + p.h / 2;
+      const w = Math.round(p.w * PILL_DRAWN);
+      const h = Math.round(p.h * PILL_DRAWN);
+      const x = this.pos(p.px, p.x, -w / 2);
+      const y = this.pos(p.py, p.y, -h / 2);
+      const cx = x + w / 2;
+      const cy = y + h / 2;
       if (p.file) {
         const page = this.pages.find((q) => q.id === p.file);
-        drawPill(ctx, x, y, p.w, p.h, T.filePill.base, T.filePill.hi, T.filePill.lo, T.text, 2);
-        drawDocIcon(ctx, x + 11, y + 4, 11, p.h - 8, T.text);
-        text(ctx, page ? page.pill : 'FILE', cx + 9, cy + 0.5, 11, T.ink);
+        drawPill(ctx, x, y, w, h, T.filePill.base, T.filePill.hi, T.filePill.lo, T.text, 2);
+        drawDocIcon(ctx, x + Math.round(h * 0.45), y + Math.round(h * 0.17), Math.round(h * 0.45), Math.round(h * 0.66), T.text);
+        text(ctx, page ? page.pill : 'FILE', cx + 8, cy + 0.5, PILL_TEXT, T.ink);
       } else {
         const def = POWERUPS[p.kind];
         const col = color(def.good ? def.color : 'danger');
-        drawPill(ctx, x, y, p.w, p.h, col, lighten(col, 0.55), darken(col, 0.45), T.ink, 1);
-        text(ctx, def.label, cx, cy + 0.5, 11, !def.good || isDark(col) ? T.text : T.ink);
+        drawPill(ctx, x, y, w, h, col, lighten(col, 0.55), darken(col, 0.45), T.ink, 1);
+        text(ctx, def.label, cx, cy + 0.5, PILL_TEXT, !def.good || isDark(col) ? T.text : T.ink);
       }
     }
   }
