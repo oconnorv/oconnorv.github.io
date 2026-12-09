@@ -481,7 +481,7 @@ export class Game {
   }
 
   spawnFilePill(id, x, y) {
-    this.pills.push({ x, y, kind: 'file', file: id, w: C.FILE_PILL_W, h: C.PILL_H + 2, t: 0 });
+    this.pills.push({ x, y, kind: 'file', file: id, w: C.PILL_W, h: C.PILL_H, t: 0 });
     this.flare(x, y, 'mystery', 1.4);
     this.text(x, y - 14, 'FILE DETECTED', 'goldText', 1.4);
     this.emit('sfx', { name: 'detect' });
@@ -722,7 +722,7 @@ export class Game {
   debugSpawnFile(id) {
     if (this.mode !== 'play') return;
     const pageId = id || (this.pages.find((p) => !this.opened.has(p.id)) || this.pages[0]).id;
-    this.pills.push({ x: this.paddle.x, y: PADDLE_Y - 70, kind: 'file', file: pageId, w: C.FILE_PILL_W, h: C.PILL_H + 2, t: 0 });
+    this.pills.push({ x: this.paddle.x, y: PADDLE_Y - 70, kind: 'file', file: pageId, w: C.PILL_W, h: C.PILL_H, t: 0 });
   }
 
   debugSpawnPill(kind) {

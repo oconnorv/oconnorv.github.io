@@ -43,7 +43,6 @@ export const T = {
   ball: { face: '#f4f7ff', shade: '#8fa3c8' },
   ballCrawl: { face: '#ea913e', shade: '#9e5127' },
   net: { on: '#6a94ee', off: '#3e67c3', top: '#b6c9f7', label: '#92aff3' },
-  filePill: { base: '#eac241', hi: '#f5e8a1', lo: '#8a6a0f' },
   hp: { 1: '#33c4e8', 2: '#3e76ea', 3: '#9266ee', 4: '#e88330', 5: '#eb4a5c' },
   rainbow: ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'violet', 'pink'],
   barcode: ['#f4f8ff', '#e3ecff', '#d2e1ff', '#c1d6ff', '#b0cbff', '#9fc0ff'],

@@ -22,7 +22,6 @@ export const MAX_BALLS = 9;
 
 export const NET_Y = 586;              // where the BACKUP barrier sits
 export const PILL_W = 78;
-export const FILE_PILL_W = 112;
 export const PILL_H = 22;
 export const PILL_SPEED = 150;
 export const MAX_FALLING_PILLS = 3;

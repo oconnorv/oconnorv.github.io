@@ -200,10 +200,15 @@ export class Renderer {
       const cx = x + w / 2;
       const cy = y + h / 2;
       if (p.file) {
+        // A hidden file: the same size and outline as a power-up, in manila "paper", with a small
+        // page icon and its short name. Easy to spot if you look, but it doesn't shout.
         const page = this.pages.find((q) => q.id === p.file);
-        drawPill(ctx, x, y, w, h, T.filePill.base, T.filePill.hi, T.filePill.lo, T.text, 2);
-        drawDocIcon(ctx, x + Math.round(h * 0.45), y + Math.round(h * 0.17), Math.round(h * 0.45), Math.round(h * 0.66), T.text);
-        text(ctx, page ? page.pill : 'FILE', cx + 8, cy + 0.5, PILL_TEXT, T.ink);
+        const col = color('paper');
+        drawPill(ctx, x, y, w, h, col, lighten(col, 0.55), darken(col, 0.45), T.ink, 1);
+        const iw = Math.round(h * 0.42);
+        const ih = Math.round(h * 0.6);
+        drawDocIcon(ctx, x + Math.round(h * 0.5), y + Math.round((h - ih) / 2), iw, ih, T.text);
+        text(ctx, page ? page.pill : 'FILE', cx + (iw + 4) / 2, cy + 0.5, PILL_TEXT, T.ink);
       } else {
         const def = POWERUPS[p.kind];
         const col = color(def.good ? def.color : 'danger');
