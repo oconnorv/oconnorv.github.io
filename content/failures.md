@@ -17,7 +17,7 @@ Most CVs only list what worked. This one keeps the rest of the record: the rejec
 - Admitted as a junior transfer. Two years of consistently strong grades showed both ability and consistency.
 
 ### Duke University | 2008
-- Applied as a sophomore transfer on a lark. Their Political Science program is well-ranked. Rejected. Not concerned.
+- Applied as a sophomore transfer on a lark. Their Political Science program is well-ranked. Rejected.
 - Learned to chase fit, not prestige
 
 ## Jobs I Didn't Get
