@@ -324,6 +324,16 @@ try {
     const { CONTINUE_Y, H } = await import(new URL('../js/game/constants.js', import.meta.url));
     await page.mouse.click(box.x + box.width / 2, box.y + box.height * (CONTINUE_Y / H));
     ok((await g('game.mode')) === 'play' && (await g('game.levelIndex')) === 4, 'clicking "continue from level 05" on the title screen starts at level 5');
+
+    // Losing every life means starting over: Space goes to level 1, C does nothing, and the saved level is wiped.
+    await g('(game.lives = 1, game.loseLife(), 0)');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('KeyC');
+    const afterC = await g('game.mode');
+    await page.keyboard.press('Space');
+    const restart = { mode: await g('game.mode'), level: await g('game.levelIndex'), saved: await page.evaluate(() => JSON.parse(localStorage.getItem('bitstream.v1') || '{}').maxLevel) };
+    ok(afterC === 'over' && restart.mode === 'play' && restart.level === 0 && restart.saved === 1,
+      `a game over starts again from level 1 and forgets the saved level (C: ${afterC}, then ${restart.mode} at level ${restart.level + 1}, saved ${restart.saved})`);
     await page.evaluate(() => localStorage.removeItem('bitstream.v1'));
     await page.reload({ waitUntil: 'networkidle' });
 

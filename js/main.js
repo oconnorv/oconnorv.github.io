@@ -68,7 +68,7 @@ const game = new Game({
       if (d.reason !== 'file') announce('Game paused. Press Space to resume.');
     } else if (type === 'resume') announce('Game resumed.');
     else if (type === 'level') announce(`Level ${d.index + 1} of 12: ${game.level.name}. Press Space to launch the ball.`);
-    else if (type === 'mode' && d.mode === 'over') announce(`Game over. Score ${game.score}. Press Space to continue from level ${game.levelIndex + 1}.`);
+    else if (type === 'mode' && d.mode === 'over') announce(`Game over. Score ${game.score}. Press Space to start over from level 1.`);
     else if (type === 'mode' && d.mode === 'win') announce(`Archive preserved. All 12 levels cleared. Final score ${game.score}. Press Space to play again.`);
     if (type === 'pause' || type === 'resume' || type === 'mode' || type === 'level') syncPauseButton();
   },

@@ -54,9 +54,10 @@ export class Game {
     this.emit('mode', { mode: this.mode });
   }
 
-  // Start again from the highest level reached (score resets).
+  // Start again from the highest level reached (score resets). Only offered on the title screen and
+  // after a win: a game over wipes the saved level, so losing every life always means level 1.
   continueGame() {
-    if (this.mode === 'title' || this.mode === 'over' || this.mode === 'win') this.start(this.maxLevel - 1);
+    if (this.mode === 'title' || this.mode === 'win') this.start(this.maxLevel - 1);
   }
 
   loadLevel(i) {
@@ -126,8 +127,7 @@ export class Game {
   // Space / W / up arrow / click / tap.
   action() {
     if (this.paused) return;
-    if (this.mode === 'title' || this.mode === 'win') return this.start(0);
-    if (this.mode === 'over') return this.start(this.levelIndex);
+    if (this.mode === 'title' || this.mode === 'win' || this.mode === 'over') return this.start(0);
     if (this.mode !== 'play') return;
     let launched = false;
     for (const b of this.balls) if (b.stuck) { this.launch(b); launched = true; }
@@ -634,11 +634,17 @@ export class Game {
     this.banner = { kind: 'life', title: this.lives === 1 ? 'LAST LIFE' : `${this.lives} LIVES LEFT`, sub: 'SPACE / CLICK TO LAUNCH', t: 0, life: 1.8 };
   }
 
+  // Out of lives: back to the beginning. The saved level is wiped too, so reloading the page doesn't
+  // offer "continue" either.
   gameOver() {
     this.mode = 'over';
     this.balls = [];
     this.banner = null;
     this.updateHi();
+    if (this.maxLevel > 1) {
+      this.maxLevel = 1;
+      this.emit('progress', { maxLevel: 1 });
+    }
     this.emit('sfx', { name: 'gameover' });
     this.emit('mode', { mode: this.mode });
   }

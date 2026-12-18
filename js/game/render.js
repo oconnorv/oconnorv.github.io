@@ -437,8 +437,7 @@ export class Renderer {
     bigText(ctx, 'GAME OVER', W / 2, 240, 44, T.danger);
     text(ctx, 'CHECKSUM MISMATCH', W / 2, 292, 16, T.dangerSoft, 'center', true);
     text(ctx, `SCORE ${g.score}`, W / 2, 336, 20, T.text, 'center', true);
-    const lvl = String(g.levelIndex + 1).padStart(2, '0');
-    if (this.blinkOn(g)) text(ctx, `${this.touch ? 'TAP' : 'PRESS SPACE'} TO CONTINUE FROM LEVEL ${lvl}`, W / 2, 400, 18, T.text, 'center', true);
+    if (this.blinkOn(g)) text(ctx, `${this.touch ? 'TAP' : 'PRESS SPACE'} TO START OVER`, W / 2, 400, 18, T.text, 'center', true);
   }
 
   drawWin(g) {
