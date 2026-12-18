@@ -6,7 +6,7 @@ import { Game } from './game/game.js';
 import { Renderer } from './game/render.js';
 import { Sound } from './game/audio.js';
 import { attachInput } from './game/input.js';
-import { W, H, STEP } from './game/constants.js';
+import { W, H, HUD_H, STEP } from './game/constants.js';
 import { FONT_FACE } from './game/fonts.js';
 
 const $ = (id) => document.getElementById(id);
@@ -141,16 +141,16 @@ for (const page of PAGES) {
 }
 
 // Placed in percentages of the frame, so they follow the game at any size. Each link covers its
-// file's name and the strip of score bar above it, and reaches almost to its neighbours: on a
+// file's name and the whole height of the score bar, and reaches almost to its neighbours: on a
 // phone the name alone is too small to tap.
 function placeHudLinks() {
   const pct = (v, of) => `${(v / of) * 100}%`;
-  for (const { page, x, y, w, h } of renderer.hudFiles()) {
+  for (const { page, x, w } of renderer.hudFiles()) {
     const s = hudLinks.get(page.id).style;
     s.left = pct(x - 5, W);
     s.top = '0';
     s.width = pct(w + 10, W);
-    s.height = pct(y + h + 3, H);
+    s.height = pct(HUD_H, H);
   }
 }
 placeHudLinks();

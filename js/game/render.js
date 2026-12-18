@@ -8,10 +8,11 @@ import { font } from './fonts.js';
 
 const { W, H, FIELD, HUD_H, PADDLE_Y, PADDLE_H, BALL_R } = C;
 
-// The scoreboard: a row of labels, then a row of big values; the files start at HUD_FILES_X.
-const HUD_LY = 15;
-const HUD_VY = 39;
-const HUD_FILES_X = 512;
+// The scoreboard: one row of labels and values, centred in the bar. The score starts 20px from the
+// left edge and the files end 20px from the right.
+const HUD_Y = 27;
+const HUD_FILES_RIGHT = W - 20;
+const HUD_FILES_GAP = 14;
 
 // Falling capsules: drawn at this share of the area that catches them, with labels this size.
 const PILL_DRAWN = 0.85;
@@ -335,28 +336,24 @@ export class Renderer {
 
   // ------------------------------------------------------------ HUD + screens
 
-  // Two rows: labels on top, big values underneath, in left-aligned groups.
+  // One row: a small grey label, then its value. The files sit at the right-hand end.
   drawHud(g) {
     const ctx = this.ctx;
-    const LY = HUD_LY;
-    const VY = HUD_VY;
-    label(ctx, 'SCORE', 20, LY);
-    text(ctx, String(g.score).padStart(7, '0'), 20, VY, 20, T.text, 'left');
-    label(ctx, 'HI', 150, LY);
-    text(ctx, String(Math.max(g.hi, g.score)).padStart(7, '0'), 150, VY, 20, T.gold, 'left');
-    label(ctx, 'LEVEL', 280, LY);
-    const lvl = g.mode === 'title' ? '--/12' : `${String(g.levelIndex + 1).padStart(2, '0')}/12`;
-    text(ctx, lvl, 280, VY, 20, T.accent, 'left');
-    label(ctx, 'LIVES', 384, LY);
+    const Y = HUD_Y;
+    label(ctx, 'SCORE', 20, Y);
+    text(ctx, String(g.score).padStart(7, '0'), 60, Y, 20, T.text, 'left');
+    label(ctx, 'HI', 150, Y);
+    text(ctx, String(Math.max(g.hi, g.score)).padStart(7, '0'), 168, Y, 20, T.text, 'left');
+    label(ctx, 'LEVEL', 262, Y);
+    text(ctx, g.mode === 'title' ? '--' : String(g.levelIndex + 1).padStart(2, '0'), 302, Y, 20, T.text, 'left');
     const lives = g.mode === 'title' ? C.START_LIVES : g.lives;
     const shown = Math.min(lives, 4);
-    for (let i = 0; i < shown; i++) drawMiniPaddle(ctx, 384 + i * 25, VY);
-    if (lives > shown) text(ctx, `+${lives - shown}`, 384 + shown * 25, VY, 12, T.text, 'left');
-    label(ctx, 'FILES', HUD_FILES_X, LY);
+    for (let i = 0; i < shown; i++) drawMiniPaddle(ctx, 352 + i * 25, Y);
+    if (lives > shown) text(ctx, `+${lives - shown}`, 352 + shown * 25, Y, 12, T.text, 'left');
     for (const { page, x, y } of this.hudFiles()) {
       const on = g.found.has(page.id);
       drawDocIcon(ctx, x, y, 12, 16, on ? T.gold : T.fileOff);
-      text(ctx, page.hud, x + 16, VY, 12, on ? T.gold : T.fileOffText, 'left');
+      text(ctx, page.hud, x + 16, Y, 12, on ? T.gold : T.fileOffText, 'left');
     }
   }
 
@@ -367,11 +364,11 @@ export class Renderer {
     if (spots) return spots;
     const ctx = this.ctx;
     ctx.font = font(12);
-    let x = HUD_FILES_X;
-    spots = this.pages.map((page) => {
-      const w = 16 + ctx.measureText(page.hud).width; // icon, gap, name
-      const spot = { page, x, y: HUD_VY - 8, w, h: 16 };
-      x += w + 11;
+    const widths = this.pages.map((page) => 16 + ctx.measureText(page.hud).width); // icon, gap, name
+    let x = HUD_FILES_RIGHT - widths.reduce((a, b) => a + b, 0) - HUD_FILES_GAP * (widths.length - 1);
+    spots = this.pages.map((page, i) => {
+      const spot = { page, x, y: HUD_Y - 8, w: widths[i], h: 16 };
+      x += widths[i] + HUD_FILES_GAP;
       return spot;
     });
     this.cache.set('hudFiles', spots);
@@ -383,34 +380,26 @@ export class Renderer {
     this.ctx.fillRect(FIELD.x, FIELD.y, FIELD.w, FIELD.h);
   }
 
+  // Prompts like "PRESS SPACE TO START" blink, as on an arcade cabinet (but not for visitors who
+  // have asked their device for less motion).
+  blinkOn(g) {
+    return this.reducedMotion || g.t % 1.2 < 0.8;
+  }
+
   drawTitle(g) {
     const ctx = this.ctx;
     this.dim(0.3);
-    bigText(ctx, 'BITSTREAM', W / 2, 150, 66, T.accent);
-    text(ctx, 'A DIGITAL PRESERVATION BRICK-BREAKER', W / 2, 212, 16, T.text, 'center', true);
-    text(ctx, '4 FILES ARE HIDDEN IN THE BRICKS.', W / 2, 252, 18, T.gold, 'center', true);
-    text(ctx, 'RECOVER THEM.', W / 2, 278, 18, T.gold, 'center', true);
-    text(ctx, this.touch ? 'TAP TO START' : 'PRESS SPACE OR CLICK TO START', W / 2, 330, 22, T.text, 'center', true);
+    bigText(ctx, 'BITSTREAM', W / 2, 180, 66, T.gold);
+    text(ctx, 'A DIGITAL PRESERVATION BRICK-BREAKER', W / 2, 236, 14, T.soft, 'center');
+    text(ctx, 'FIND THE 4 FILES HIDDEN IN THE BRICKS', W / 2, 296, 18, T.text, 'center', true);
+    if (this.blinkOn(g)) text(ctx, this.touch ? 'TAP TO START' : 'PRESS SPACE TO START', W / 2, 360, 22, T.text, 'center', true);
     if (g.maxLevel > 1) { // input.js treats a tap or click on this line as "continue"
-      const words = this.touch ? `TAP HERE TO CONTINUE FROM LEVEL ${String(g.maxLevel).padStart(2, '0')}` : `PRESS C OR CLICK HERE TO CONTINUE FROM LEVEL ${String(g.maxLevel).padStart(2, '0')}`;
-      text(ctx, `[ ${words} ]`, W / 2, C.CONTINUE_Y, 16, T.accent, 'center', true);
+      const lvl = String(g.maxLevel).padStart(2, '0');
+      const words = this.touch ? `TAP HERE TO CONTINUE FROM LEVEL ${lvl}` : `OR PRESS C TO CONTINUE FROM LEVEL ${lvl}`;
+      text(ctx, words, W / 2, C.CONTINUE_Y, 16, T.soft, 'center', true);
     }
-    const rows = this.touch ? [
-      ['DRAG', 'MOVE'],
-      ['TAP', 'LAUNCH + FIRE'],
-      ['PAUSE BUTTON', 'PAUSE'],
-      ['SOUND BUTTON', 'SOUND ON/OFF'],
-    ] : [
-      ['ARROWS / A D', 'MOVE'],
-      ['SPACE / CLICK', 'LAUNCH + FIRE'],
-      ['P', 'PAUSE'],
-      ['M', 'SOUND ON/OFF'],
-    ];
-    panel(ctx, 175, 396, 450, 156);
-    rows.forEach(([k, v], i) => {
-      text(ctx, k, 384, 425 + i * 33, 16, T.accent, 'right');
-      text(ctx, v, 408, 425 + i * 33, 16, T.text, 'left');
-    });
+    const help = this.touch ? 'DRAG TO MOVE  \u00b7  TAP TO LAUNCH AND FIRE' : 'MOVE: ARROWS OR MOUSE  \u00b7  LAUNCH AND FIRE: SPACE OR CLICK  \u00b7  PAUSE: P';
+    text(ctx, help, W / 2, 566, 13, T.label, 'center');
   }
 
   drawBanner(g, b) {
@@ -418,16 +407,16 @@ export class Renderer {
     ctx.globalAlpha = Math.max(0, Math.min(1, (b.life - b.t) / 0.3)); // fade out at the end
     if (b.kind === 'level') {
       const y = 362;
-      panel(ctx, 130, y - 66, 540, 132);
-      text(ctx, b.title, W / 2, y - 40, 16, T.accent, 'center', true);
-      bigText(ctx, b.sub, W / 2, y - 3, 28, T.text, 496);
-      text(ctx, this.touch ? 'TAP TO LAUNCH' : 'SPACE / CLICK TO LAUNCH', W / 2, y + 40, 14, T.soft, 'center', true);
+      panel(ctx, 150, y - 60, 500, 120);
+      text(ctx, b.title, W / 2, y - 34, 14, T.label);
+      bigText(ctx, b.sub, W / 2, y - 2, 28, T.text, 460);
+      text(ctx, this.touch ? 'TAP TO LAUNCH' : 'SPACE TO LAUNCH', W / 2, y + 35, 13, T.label);
     } else if (b.kind === 'clear') {
       bigText(ctx, b.title, W / 2, 326, 34, T.gold);
       text(ctx, b.sub, W / 2, 374, 18, T.text, 'center', true);
     } else if (b.kind === 'life') {
       text(ctx, b.title, W / 2, 396, 22, T.lifeText, 'center', true);
-      text(ctx, this.touch ? 'TAP TO LAUNCH' : b.sub, W / 2, 428, 14, T.softer, 'center', true);
+      text(ctx, this.touch ? 'TAP TO LAUNCH' : 'SPACE TO LAUNCH', W / 2, 428, 14, T.soft, 'center', true);
     } else if (b.kind === 'pill') {
       text(ctx, b.title, W / 2, 464, 16, color(b.color), 'center', true);
       text(ctx, this.touch ? b.sub.replace('SPACE', 'TAP') : b.sub, W / 2, 490, 14, T.text, 'center', true); // "SPACE TO FIRE" is "TAP TO FIRE" on a phone
@@ -439,27 +428,26 @@ export class Renderer {
     this.dim(g.pauseReason === 'file' ? 0.75 : 0.62);
     if (g.pauseReason === 'file') return; // the "file recovered" dialog sits on top
     bigText(this.ctx, 'PAUSED', W / 2, 286, 48, T.text);
-    text(this.ctx, this.touch ? 'TAP THE RESUME BUTTON' : 'PRESS SPACE TO RESUME', W / 2, 346, 20, T.accent, 'center', true);
+    text(this.ctx, this.touch ? 'TAP RESUME TO PLAY ON' : 'PRESS SPACE TO RESUME', W / 2, 346, 18, T.soft, 'center', true);
   }
 
   drawGameOver(g) {
     const ctx = this.ctx;
     this.dim(0.72);
-    bigText(ctx, 'CHECKSUM MISMATCH', W / 2, 236, 36, T.danger);
-    text(ctx, 'GAME OVER', W / 2, 288, 18, T.dangerSoft, 'center', true);
-    text(ctx, `SCORE ${g.score}`, W / 2, 330, 20, T.text, 'center', true);
-    text(ctx, `${this.touch ? 'TAP' : 'SPACE / CLICK'}: CONTINUE FROM LEVEL ${String(g.levelIndex + 1).padStart(2, '0')}`, W / 2, 392, 16, T.accent, 'center', true);
-    text(ctx, '(YOUR SCORE STARTS OVER)', W / 2, 422, 14, T.soft, 'center', true);
+    bigText(ctx, 'GAME OVER', W / 2, 240, 44, T.danger);
+    text(ctx, 'CHECKSUM MISMATCH', W / 2, 292, 16, T.dangerSoft, 'center', true);
+    text(ctx, `SCORE ${g.score}`, W / 2, 336, 20, T.text, 'center', true);
+    const lvl = String(g.levelIndex + 1).padStart(2, '0');
+    if (this.blinkOn(g)) text(ctx, `${this.touch ? 'TAP' : 'PRESS SPACE'} TO CONTINUE FROM LEVEL ${lvl}`, W / 2, 400, 18, T.text, 'center', true);
   }
 
   drawWin(g) {
     const ctx = this.ctx;
     this.dim(0.45);
-    bigText(ctx, 'ARCHIVE PRESERVED', W / 2, 222, 40, T.gold);
-    text(ctx, 'ALL 12 LEVELS CLEARED.', W / 2, 276, 18, T.text, 'center', true);
-    text(ctx, 'EVERY BIT ACCOUNTED FOR.', W / 2, 302, 18, T.text, 'center', true);
-    text(ctx, `FINAL SCORE ${g.score}`, W / 2, 346, 22, T.accent, 'center', true);
-    text(ctx, this.touch ? 'TAP TO PLAY AGAIN' : 'SPACE / CLICK TO PLAY AGAIN', W / 2, 404, 18, T.text, 'center', true);
+    bigText(ctx, 'ARCHIVE PRESERVED', W / 2, 230, 40, T.gold);
+    text(ctx, 'ALL 12 LEVELS CLEARED. EVERY BIT ACCOUNTED FOR.', W / 2, 286, 16, T.text, 'center', true);
+    text(ctx, `FINAL SCORE ${g.score}`, W / 2, 330, 20, T.text, 'center', true);
+    if (this.blinkOn(g)) text(ctx, this.touch ? 'TAP TO PLAY AGAIN' : 'PRESS SPACE TO PLAY AGAIN', W / 2, 400, 18, T.text, 'center', true);
   }
 }
 
@@ -482,7 +470,7 @@ function drawRainColumn(ctx, col, tall) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let i = 0; i < col.bits.length; i++) {
-    ctx.fillStyle = `rgba(${T.rain},${(0.2 * (1 - i / col.bits.length)).toFixed(3)})`;
+    ctx.fillStyle = `rgba(${T.rain},${(0.12 * (1 - i / col.bits.length)).toFixed(3)})`;
     ctx.fillText(col.bits[i], RAIN_W / 2, tall - RAIN_W / 2 - i * RAIN_STEP);
   }
 }
@@ -528,18 +516,13 @@ function bigText(ctx, str, x, y, size, face, maxW = W - 90) {
   ctx.restore();
 }
 
-// Flat panel with a double border and square corners.
+// Flat dark panel with a thin border and square corners.
 function panel(ctx, x, y, w, h) {
   ctx.fillStyle = T.panelBg;
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = T.text;
-  ctx.fillRect(x, y, w, 2);
-  ctx.fillRect(x, y + h - 2, w, 2);
-  ctx.fillRect(x, y, 2, h);
-  ctx.fillRect(x + w - 2, y, 2, h);
-  ctx.strokeStyle = T.accent;
-  ctx.lineWidth = 1;
-  ctx.strokeRect(x + 4.5, y + 4.5, w - 9, h - 9);
+  ctx.strokeStyle = T.panelLine;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
 }
 
 // Capsule outline: a rectangle whose ends are half-circles.

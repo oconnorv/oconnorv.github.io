@@ -168,8 +168,8 @@ try {
       .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
       .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
     const ratio = (a, b) => { const x = lumHex(a), y = lumHex(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-    const gamePairs = [[T.text, T.hudBg], [T.label, T.hudBg], [T.gold, T.hudBg], [T.accent, T.hudBg], [T.fileOffText, T.hudBg],
-      [T.text, T.bg], [T.accent, T.bg], [T.gold, T.bg], [T.soft, T.bg], [T.softer, T.bg], [T.lifeText, T.bg], [T.dangerSoft, T.bg]];
+    const gamePairs = [[T.text, T.hudBg], [T.label, T.hudBg], [T.gold, T.hudBg], [T.fileOffText, T.hudBg],
+      [T.text, T.bg], [T.label, T.bg], [T.gold, T.bg], [T.soft, T.bg], [T.lifeText, T.bg], [T.dangerSoft, T.bg]];
     const lowGame = gamePairs.filter(([f, b]) => ratio(f, b) < 4.5).map(([f, b]) => `${f} on ${b} ${ratio(f, b).toFixed(2)}:1`);
     ok(lowGame.length === 0, `in-game text is at least 4.5:1${lowGame.length ? ` (low: ${lowGame.join(', ')})` : ''}`);
   }
@@ -313,7 +313,8 @@ try {
     await page.evaluate(() => localStorage.setItem('bitstream.v1', JSON.stringify({ maxLevel: 5 })));
     await page.reload({ waitUntil: 'networkidle' });
     const box = await page.locator('#game').boundingBox();
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height * (366 / 600));
+    const { CONTINUE_Y, H } = await import(new URL('../js/game/constants.js', import.meta.url));
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * (CONTINUE_Y / H));
     ok((await g('game.mode')) === 'play' && (await g('game.levelIndex')) === 4, 'clicking "continue from level 05" on the title screen starts at level 5');
     await page.evaluate(() => localStorage.removeItem('bitstream.v1'));
     await page.reload({ waitUntil: 'networkidle' });

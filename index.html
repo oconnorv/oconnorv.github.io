@@ -14,7 +14,7 @@
   <meta property="og:description" content="A digital preservation brick-breaker. Four files are hidden in the bricks.">
   <meta property="og:image" content="https://oconnorv.com/img/og-image.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#040c24">
+  <meta name="theme-color" content="#0b0b0d">
   <meta name="color-scheme" content="dark">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -22,14 +22,14 @@
   <!-- Tells search engines who this site belongs to. Update it if the job on the CV changes. -->
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "John O'Connor V", "url": "https://oconnorv.com/", "jobTitle": "Robinson-Spangler Carolina Room Manager", "worksFor": {"@type": "Organization", "name": "Charlotte Mecklenburg Library"}, "knowsAbout": ["Archives", "Digital preservation", "Digitization", "Scholarly communication"], "sameAs": ["https://www.linkedin.com/in/oconnorv/", "https://github.com/oconnorv/", "https://bsky.app/profile/jocv.bsky.social"]}</script>
   <link rel="preload" href="fonts/vt323-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/site.css?v=d11cb91b2b">
+  <link rel="stylesheet" href="css/site.css?v=e3f8e8efea">
   <!-- importmap: written by dev/stamp.mjs -->
   <script type="importmap">
   {
     "imports": {
       "./js/config.js": "./js/config.js?v=40b954131f",
       "./js/game/audio.js": "./js/game/audio.js?v=a0219718f5",
-      "./js/game/constants.js": "./js/game/constants.js?v=4f42130cba",
+      "./js/game/constants.js": "./js/game/constants.js?v=543a645b0c",
       "./js/game/font.js": "./js/game/font.js?v=ecd1f8c45c",
       "./js/game/fonts.js": "./js/game/fonts.js?v=2aafc23965",
       "./js/game/game.js": "./js/game/game.js?v=9d4083629d",
@@ -37,17 +37,17 @@
       "./js/game/levels.js": "./js/game/levels.js?v=90c8823238",
       "./js/game/physics.js": "./js/game/physics.js?v=8bd3092344",
       "./js/game/powerups.js": "./js/game/powerups.js?v=f51a7308e8",
-      "./js/game/render.js": "./js/game/render.js?v=43005f8ec5",
-      "./js/game/themes.js": "./js/game/themes.js?v=3dd53b35b4",
+      "./js/game/render.js": "./js/game/render.js?v=1938192af8",
+      "./js/game/themes.js": "./js/game/themes.js?v=9e26142cfe",
       "./js/game/util.js": "./js/game/util.js?v=e12f934f3d",
-      "./js/main.js": "./js/main.js?v=ccf0d2159c",
+      "./js/main.js": "./js/main.js?v=2dc0965710",
       "./js/storage.js": "./js/storage.js?v=976528767a"
     }
   }
   </script>
   <link rel="modulepreload" href="js/config.js?v=40b954131f">
   <link rel="modulepreload" href="js/game/audio.js?v=a0219718f5">
-  <link rel="modulepreload" href="js/game/constants.js?v=4f42130cba">
+  <link rel="modulepreload" href="js/game/constants.js?v=543a645b0c">
   <link rel="modulepreload" href="js/game/font.js?v=ecd1f8c45c">
   <link rel="modulepreload" href="js/game/fonts.js?v=2aafc23965">
   <link rel="modulepreload" href="js/game/game.js?v=9d4083629d">
@@ -55,10 +55,10 @@
   <link rel="modulepreload" href="js/game/levels.js?v=90c8823238">
   <link rel="modulepreload" href="js/game/physics.js?v=8bd3092344">
   <link rel="modulepreload" href="js/game/powerups.js?v=f51a7308e8">
-  <link rel="modulepreload" href="js/game/render.js?v=43005f8ec5">
-  <link rel="modulepreload" href="js/game/themes.js?v=3dd53b35b4">
+  <link rel="modulepreload" href="js/game/render.js?v=1938192af8">
+  <link rel="modulepreload" href="js/game/themes.js?v=9e26142cfe">
   <link rel="modulepreload" href="js/game/util.js?v=e12f934f3d">
-  <link rel="modulepreload" href="js/main.js?v=ccf0d2159c">
+  <link rel="modulepreload" href="js/main.js?v=2dc0965710">
   <link rel="modulepreload" href="js/storage.js?v=976528767a">
   <!-- /importmap -->
 </head>
@@ -67,7 +67,7 @@
   <header class="topbar">
     <h1 class="wordmark"><span>John</span> <span>O'Connor V</span></h1>
     <div class="top-buttons">
-      <button id="pause-btn" class="btn grey" type="button">PAUSE</button>
+      <button id="pause-btn" class="btn" type="button">PAUSE</button>
       <button id="sound" class="btn" type="button" aria-pressed="true">SOUND: ON</button>
     </div>
   </header>
@@ -89,10 +89,9 @@
             </div>
           </div>
           <div class="dlg-buttons">
-            <a id="dlg-open" class="btn" href="cv.html" target="_blank" rel="noopener">OPEN IN NEW TAB</a>
-            <button id="dlg-keep" class="btn grey" type="button">KEEP PLAYING</button>
+            <a id="dlg-open" class="btn default" href="cv.html" target="_blank" rel="noopener">OPEN IN NEW TAB</a>
+            <button id="dlg-keep" class="btn" type="button">KEEP PLAYING</button>
           </div>
-          <div class="dlg-hint">ENTER: OPEN &nbsp;&middot;&nbsp; SPACE: KEEP PLAYING &nbsp;&middot;&nbsp; ESC: CLOSE</div>
         </div>
       </div>
     </div>
@@ -118,6 +117,6 @@
       <a href="about.html">About</a> &middot; <a href="cv.html">CV</a> &middot;
       <a href="failures.html">CV of Failures</a> &middot; <a href="contact.html">Contact</a></p>
   </noscript>
-  <script type="module" src="js/main.js?v=ccf0d2159c"></script>
+  <script type="module" src="js/main.js?v=2dc0965710"></script>
 </body>
 </html>
