@@ -434,6 +434,16 @@ try {
     await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', repeat: true })));
     ok((await page.isVisible('#file-dialog')), 'a held-down Space (key repeat) does not skip the dialog');
     if (shotsDir) await page.screenshot({ path: path.join(shotsDir, 'dialog.png') });
+    // The arrow keys move between the buttons, like a Windows dialog, and the default border follows.
+    const sel = () => page.evaluate(() => [document.activeElement.id, document.querySelector('.dlg-buttons .default')?.id].join(' '));
+    await page.keyboard.press('ArrowRight');
+    const right = await sel();
+    await page.keyboard.press('ArrowRight');
+    const stays = await sel();
+    await page.keyboard.press('ArrowLeft');
+    const left = await sel();
+    ok(right === 'dlg-keep dlg-keep' && stays === 'dlg-keep dlg-keep' && left === 'dlg-open dlg-open' && (await g('game.paused')),
+      `the arrow keys move between the dialog's buttons (right: ${right}, right again: ${stays}, left: ${left})`);
     const [tab] = await Promise.all([ctx.waitForEvent('page'), page.keyboard.press('Enter')]);
     await tab.waitForLoadState();
     ok(tab.url().endsWith('/cv.html'), 'Enter opens the page in a new tab');
@@ -445,6 +455,12 @@ try {
     await page.waitForTimeout(600);
     await page.keyboard.press('Space');
     ok((await g('game.paused')) === false, 'Space resumes after coming back from the page');
+    await page.evaluate(() => window.__bitstream.game.debugSpawnFile('about'));
+    await page.waitForSelector('#file-dialog:not([hidden])', { timeout: 3000 });
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    ok((await page.isHidden('#file-dialog')) && (await g('game.paused')) === false && ctx.pages().length === 1, 'right arrow then Enter keeps playing, without opening a tab');
+    await g('(() => { for (const b of game.balls) { b.stuck = true; b.serve = true; b.stuckT = 0; } })()'); // back on the paddle, so it can't be lost during the next checks
     const before = await g('game.score');
     await page.evaluate(() => window.__bitstream.game.debugSpawnFile('cv'));
     await page.waitForTimeout(700);

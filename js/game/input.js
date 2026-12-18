@@ -4,7 +4,7 @@ import { W, H, CONTINUE_BAND } from './constants.js';
 // Space (also W, the up arrow, or a click/tap) launches the ball and fires lasers, and continues
 // the game when it's paused or showing the "file recovered" dialog. P pauses and unpauses.
 // Space never scrolls the page or presses a focused button.
-export function attachInput({ game, canvas, sound, onPause, onContinue, onEscape, onToggleSound, isDialogOpen, debugKeys }) {
+export function attachInput({ game, canvas, sound, onPause, onContinue, onEscape, onToggleSound, isDialogOpen, onDialogKey, debugKeys }) {
   const LEFT = new Set(['ArrowLeft', 'KeyA']);
   const RIGHT = new Set(['ArrowRight', 'KeyD']);
   const FIRE = new Set(['Space', 'ArrowUp', 'KeyW']);
@@ -23,8 +23,11 @@ export function attachInput({ game, canvas, sound, onPause, onContinue, onEscape
       if (!e.repeat) onContinue();
       return;
     }
-    // Otherwise, while the dialog is open only Enter/Tab (handled by the browser) and Esc do anything.
-    if (isDialogOpen()) return;
+    // Otherwise, while the dialog is open the keys work its buttons (see onDialogKey in main.js).
+    if (isDialogOpen()) {
+      onDialogKey(e);
+      return;
+    }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (LEFT.has(e.code) || RIGHT.has(e.code) || FIRE.has(e.code) || e.code === 'ArrowDown') e.preventDefault();
     if (LEFT.has(e.code)) { game.input.left = true; game.input.pointerX = null; }

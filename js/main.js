@@ -226,12 +226,30 @@ dlgKeep.addEventListener('click', () => {
   closeDialog();
   game.resume();
 });
-// Keep Tab inside the dialog while it's open.
-dialog.addEventListener('keydown', (e) => {
-  if (e.key !== 'Tab') return;
-  e.preventDefault();
-  (document.activeElement === dlgOpen ? dlgKeep : dlgOpen).focus();
-});
+// The dialog's keys work like an old Windows dialog box: the arrow keys move between the two
+// buttons, Enter presses the selected one, and Tab goes back and forth without leaving the dialog.
+// (Space always means "keep playing" and Esc closes it; input.js handles those.) The selected
+// button is the default one, drawn with a heavier border.
+const dlgButtons = [dlgOpen, dlgKeep];
+for (const b of dlgButtons) {
+  b.addEventListener('focus', () => { for (const x of dlgButtons) x.classList.toggle('default', x === b); });
+}
+function onDialogKey(e) {
+  const at = dlgButtons.indexOf(document.activeElement);
+  const selected = at >= 0 ? at : dlgButtons.findIndex((b) => b.classList.contains('default'));
+  const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.code] || 0;
+  if (step) {
+    e.preventDefault();
+    dlgButtons[at < 0 ? selected : Math.max(0, Math.min(dlgButtons.length - 1, at + step))].focus();
+  } else if (e.code === 'Tab') {
+    e.preventDefault();
+    dlgButtons[(selected + 1) % dlgButtons.length].focus();
+  } else if (e.code === 'Enter' && at < 0 && !e.repeat) {
+    // Nothing focused (the dialog itself was clicked): Enter still presses the selected button.
+    e.preventDefault();
+    dlgButtons[selected].click();
+  }
+}
 
 // ------------------------------------------------------------------ buttons
 
@@ -298,6 +316,7 @@ attachInput({
   canvas,
   sound,
   isDialogOpen: dialogOpen,
+  onDialogKey,
   onToggleSound: toggleSound,
   onPause() {
     if (dialogOpen()) {
