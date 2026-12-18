@@ -10,9 +10,14 @@ in a new tab. Plain HTML, CSS and JavaScript: no build step, no dependencies.
 
 The words on the four file pages live in plain text files in [`content/`](content/): `cv.md`,
 `failures.md`, `about.md` and `contact.md`. Edit them right on github.com (pencil icon, then
-**Commit changes**). The page updates in about a minute. [`content/README.md`](content/README.md)
-has the steps and the formatting. The HTML pages (`cv.html` and so on) only hold the header and
-footer; `js/page.js` reads the text file and builds the page.
+**Commit changes**). The page updates in a minute or two. [`content/README.md`](content/README.md)
+has the steps and the formatting.
+
+The words end up as ordinary HTML inside `cv.html` and the others, so search engines and link
+previews see the whole page. `dev/build-pages.mjs` writes them there from the text files. On GitHub
+that happens by itself on every push (see Publishing below). When editing on your own computer, run
+`node dev/build-pages.mjs` to see a change, and don't edit the text between `<main>` and `</main>`
+in those pages: the next build replaces it.
 
 The Contact page gives the email address as a puzzle, `first[at]domain[dot]tld`, and shows it exactly
 as typed. It is never turned into a real address or a link, so only a person who can work it out
@@ -71,15 +76,20 @@ appear outside the Contact page. `--shots` also saves screenshots of every level
 Before committing a change, run:
 
 ```bash
-node dev/stamp.mjs
+node dev/build-pages.mjs && node dev/stamp.mjs
 ```
 
-It gives every script and stylesheet a version tag based on its contents. GitHub Pages lets browsers
+The first rebuilds the file pages from `content/*.md`. The second gives every script and stylesheet a
+version tag based on its contents. GitHub Pages lets browsers
 reuse files for up to 10 minutes, so without the tags a visitor (or you, testing) can end up with the
 new page and old game code. `node dev/smoke.mjs` fails if the tags are out of date.
 
-GitHub Pages publishes the `main` branch automatically. Moving `oconnorv.com` from DreamHost is in
-[DEPLOY.md](DEPLOY.md).
+Every push to `main` runs `.github/workflows/pages.yml`, which builds the file pages, commits them
+back if they changed (that commit is from `github-actions[bot]`; pull before your next push), and
+publishes the site. In the repo's **Settings → Pages**, the source must be **GitHub Actions**. Each
+run is listed on the **Actions** tab, and **Run workflow** there publishes again by hand.
+
+Moving `oconnorv.com` from DreamHost is in [DEPLOY.md](DEPLOY.md).
 
 ## Credits
 

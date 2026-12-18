@@ -343,8 +343,6 @@ body.layout-bottom .links { flex-direction: row; gap: 18px; }
   .panel { padding: 18px 16px; }
   .entry { grid-template-columns: 1fr; gap: 0; }
 }
-/* While a page's text file loads, keep the footer from jumping up and back down. */
-.panel[data-content]:not([data-ready]) { min-height: 60vh; }
 /* Links from one file page to the others, so nobody has to go back through the game. */
 .page-nav { margin-top: 26px; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 18px; font: 400 calc(.8125rem * var(--display-scale))/1.4 var(--display); letter-spacing: 1px; text-transform: uppercase; }
 .page-nav-label { color: var(--filename); }

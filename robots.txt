@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+# The file pages' source text and the developer tools: the real pages are the .html files.
+Disallow: /content/
+Disallow: /dev/
 
 Sitemap: https://oconnorv.com/sitemap.xml

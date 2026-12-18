@@ -11,8 +11,9 @@ the mail records (MX and TXT) must stay exactly as they are.
 
 ## 1. Check the preview
 
-In the GitHub repo, open **Settings → Pages**. The source should be "Deploy from a branch",
-branch `main`, folder `/ (root)`. The site is then live at https://oconnorv.github.io/.
+In the GitHub repo, open **Settings → Pages**. The source should be **GitHub Actions** (the
+workflow in `.github/workflows/pages.yml` publishes the site). The site is then live at
+https://oconnorv.github.io/.
 
 ## 2. Verify the domain with GitHub
 

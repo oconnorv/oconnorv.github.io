@@ -39,16 +39,15 @@ for (let i = 0; i < 50; i++) {
   await new Promise((r) => setTimeout(r, 100));
 }
 
-// The file pages draw their text from content/*.md once they've loaded; wait until they have.
-const open = async (page, p) => {
-  const resp = await page.goto(base + p, { waitUntil: 'networkidle' });
-  if (/^(cv|failures|about|contact)\.html$/.test(p)) await page.waitForSelector('main[data-ready]', { timeout: 5000 });
-  return resp;
-};
+const open = (page, p) => page.goto(base + p, { waitUntil: 'networkidle' });
 
 // Every page must point at the current version of each script and stylesheet (see dev/stamp.mjs).
 const stamp = spawnSync(process.execPath, [path.join(root, 'dev', 'stamp.mjs'), '--check'], { encoding: 'utf8' });
 ok(stamp.status === 0, `version tags are up to date${stamp.status ? ` (${stamp.stderr.trim()})` : ''}`);
+
+// The file pages hold their words in the HTML itself (built from content/*.md by dev/build-pages.mjs).
+const built = spawnSync(process.execPath, [path.join(root, 'dev', 'build-pages.mjs'), '--check'], { encoding: 'utf8' });
+ok(built.status === 0, `the file pages match content/*.md${built.status ? ` (${built.stderr.trim()})` : ''}`);
 
 const browser = await chromium.launch();
 try {
@@ -202,14 +201,22 @@ try {
         const m = document.querySelector('main');
         return { sections: m.querySelectorAll('h2').length, entries: m.querySelectorAll('.entry, .item').length, text: m.innerText };
       });
-      if (/didn.t load/.test(got.text)) problems.push(`content/${name}.md didn't load`);
-      else if (got.sections !== want.sections || got.entries !== want.entries) {
+      if (got.sections !== want.sections || got.entries !== want.entries) {
         problems.push(`${name}: ${got.sections} of ${want.sections} sections, ${got.entries} of ${want.entries} entries`);
       }
       if (/\*\*|\]\(/.test(got.text)) problems.push(`${name}: formatting marks showing`);
       const tags = got.text.match(/<\/?[a-z][a-z0-9]*\b[^>]*>/gi);
       if (tags) problems.push(`${name}: HTML tags showing as text (${[...new Set(tags)].join(' ')})`);
     }
+    // Search engines and link previews read the HTML as sent, so the words must be there without JavaScript.
+    const noJs = await browser.newContext({ javaScriptEnabled: false });
+    const raw = await noJs.newPage();
+    for (const name of ['cv', 'failures', 'about', 'contact']) {
+      await open(raw, `${name}.html`);
+      const h = await raw.evaluate(() => ({ h1: document.querySelector('main h1')?.textContent || '', len: document.querySelector('main').innerText.length }));
+      if (!h.h1 || h.len < 50) problems.push(`${name}: no text without JavaScript`);
+    }
+    await noJs.close();
     ok(problems.length === 0, `each file page shows all of its content/*.md text${problems.length ? ` (${problems.join('; ')})` : ''}`);
 
     // Each file page links to the other three (and marks itself), so nobody has to go back through the game.
@@ -226,7 +233,7 @@ try {
     ok(navs.length === 0, `each file page links to all four files, marks itself, and has a link preview${navs.length ? ` (wrong: ${navs.join(', ')})` : ''}`);
     await open(page, 'cv.html');
     await page.click('.page-nav a[href="about.html"]');
-    await page.waitForSelector('main[data-ready]');
+    await page.waitForLoadState('networkidle');
     ok(page.url().endsWith('/about.html') && (await page.textContent('.close-tab')) === 'BACK TO THE GAME', 'a file page reached from another one says BACK TO THE GAME, not CLOSE TAB');
 
     await open(page, 'contact.html');
@@ -240,10 +247,11 @@ try {
 
     // The reader shows anything that looks like HTML as plain text, and links only to web pages,
     // email addresses or this site.
-    const out = await page.evaluate(() => renderPage('# T\n<b onclick="x()">hi</b>\n[bad](javascript:alert(1)) [ok](https://example.org/a_b)'));
+    const { renderPage } = await import(new URL('./build-pages.mjs', import.meta.url));
+    const out = renderPage('# T\n<b onclick="x()">hi</b>\n[bad](javascript:alert(1)) [ok](https://example.org/a_b)');
     ok(out.includes('&lt;b onclick=&quot;x()&quot;&gt;hi&lt;/b&gt;') && out.includes('<a href="#">bad</a>') && out.includes('<a href="https://example.org/a_b">ok</a>'),
       'the page reader shows HTML as plain text and drops unsafe links');
-    const nums = await page.evaluate(() => renderPage('## S\nBecause\n1. one\n2. *two*\nAfter'));
+    const nums = renderPage('## S\nBecause\n1. one\n2. *two*\nAfter');
     ok(nums.includes('<p>Because</p>\n<ol>\n<li>one</li>\n<li><em>two</em></li>\n</ol>\n<p>After</p>'), 'the page reader makes numbered lists from "1." lines');
     await ctx.close();
   }

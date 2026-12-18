@@ -1,0 +1,63 @@
+# Publishes the site to oconnorv.com on every push to main.
+#
+# First it builds the four file pages from content/*.md (dev/build-pages.mjs), so an edit made on
+# github.com to one of those files reaches the live page on its own. If that changed any page, the
+# rebuilt pages are also committed back to the repository, so the .html files there always match.
+#
+# Needs Settings -> Pages -> Build and deployment -> Source set to "GitHub Actions".
+name: Publish the site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # a "Run workflow" button on the Actions tab, to publish again by hand
+
+permissions:
+  contents: write # to commit the rebuilt pages
+  pages: write    # to publish
+  id-token: write # to publish
+
+# One publish at a time, in order; never cancel one halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Build the file pages from content/*.md
+        run: node dev/build-pages.mjs
+
+      - name: Update the version tags
+        run: node dev/stamp.mjs
+
+      - name: Commit the rebuilt pages
+        run: |
+          if git diff --quiet; then
+            echo "The pages already match content/*.md."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Rebuild the file pages from content/*.md"
+          git pull --rebase
+          git push
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

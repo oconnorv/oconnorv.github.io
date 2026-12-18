@@ -13,7 +13,7 @@ The words on the four "recovered file" pages live in these files:
 2. Click the pencil icon (**Edit this file**) near the top right.
 3. Change the words. The **Preview** tab gives a rough idea of how it will look.
 4. Click **Commit changes…**, then **Commit changes** again. A short note like "Add 2026 talk" helps you find the change later, but the suggested one is fine too.
-5. The live page updates in about a minute. Reload it to check.
+5. The live page updates in a minute or two. Reload it to check. (The **Actions** tab shows the update running; a green tick means it's live. Afterwards there will be a second commit from `github-actions[bot]` with the rebuilt page.)
 
 If something comes out wrong, edit the file again. Or click **History** on the file to see every earlier version and copy back what you need.
 
