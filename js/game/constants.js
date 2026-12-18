@@ -20,7 +20,7 @@ export const MIN_DY = 0.3;             // smallest allowed vertical part of the 
 export const RAMP_TIME = 75;           // seconds for the ball to ramp from start to max speed
 export const MAX_BALLS = 9;
 
-export const NET_Y = 586;              // where the BACKUP barrier sits
+export const NET_Y = 586;              // where the BAGIT barrier sits (the BACKUP effect)
 export const PILL_W = 78;
 export const PILL_H = 22;
 export const PILL_SPEED = 150;
@@ -31,7 +31,7 @@ export const LASER_COOLDOWN = 0.28;
 export const START_LIVES = 3;
 export const MAX_LIVES = 7;
 export const SERVE_AUTO = 6;           // a served ball launches itself after this many seconds
-export const CATCH_AUTO = 3;           // a ball caught by INGEST launches itself after this many seconds
+export const CATCH_AUTO = 3;           // a ball caught by SIP launches itself after this many seconds
 
 // The "continue from level N" line on the title screen: tapping or clicking between these heights picks it.
 export const CONTINUE_Y = 402;

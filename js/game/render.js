@@ -142,7 +142,7 @@ export class Renderer {
     ctx.fillRect(FIELD.x, C.NET_Y - 1, FIELD.w, 4);
     ctx.fillStyle = T.net.top;
     ctx.fillRect(FIELD.x, C.NET_Y - 1, FIELD.w, 1);
-    text(ctx, 'BACKUP', FIELD.x + 6, C.NET_Y - 10, 10, T.net.label, 'left', true);
+    text(ctx, 'BAGIT', FIELD.x + 6, C.NET_Y - 10, 10, T.net.label, 'left', true);
   }
 
   drawPaddle(g) {

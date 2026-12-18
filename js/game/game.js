@@ -317,7 +317,7 @@ export class Game {
       this.effects.backup = false;
       this.emit('sfx', { name: 'net' });
       this.flare(b.x, C.NET_Y, 'net');
-      this.text(b.x, C.NET_Y - 20, 'RESTORED FROM BACKUP', 'netText');
+      this.text(b.x, C.NET_Y - 20, 'BAG IS VALID', 'netText');
       hit = true;
     }
     if (hit) {

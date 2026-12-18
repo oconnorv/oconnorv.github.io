@@ -359,10 +359,10 @@ try {
     // lasers and the sticky paddle use Space too
     await g('(game.effects.scan = 10, game.laserCd = 0, game.lasers = [], 0)');
     await page.keyboard.press('Space');
-    ok((await g('game.lasers.length')) >= 2, 'Space fires lasers during SCAN');
+    ok((await g('game.lasers.length')) >= 2, 'Space fires lasers during DROID');
     await g('(() => { game.effects.scan = 0; game.effects.ingest = 15; const b = game.balls[0]; b.stuck = true; b.serve = false; b.offset = 10; b.stuckT = 0; })()');
     await page.keyboard.press('Space');
-    ok((await g('game.balls[0].stuck')) === false, 'Space launches a ball caught by INGEST');
+    ok((await g('game.balls[0].stuck')) === false, 'Space launches a ball caught by SIP');
     await g('(game.effects.ingest = 0, 0)');
 
     await page.evaluate(() => window.dispatchEvent(new Event('blur')));
