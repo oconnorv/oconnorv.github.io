@@ -125,7 +125,8 @@ body.home {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 16px 16px;
+  /* The gap under the game matches the header above it, so the page looks finished and not cut off. */
+  padding: 0 16px clamp(16px, 7vh, 56px);
 }
 /* Game in the middle, "this is annoying" in a column on its right, an empty column on its left
    to keep the game centred. js/main.js sizes the game and picks .layout-side or .layout-bottom. */
