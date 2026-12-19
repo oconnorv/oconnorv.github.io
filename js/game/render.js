@@ -383,7 +383,7 @@ export class Renderer {
   // Prompts like "PRESS SPACE TO START" blink, as on an arcade cabinet (but not for visitors who
   // have asked their device for less motion).
   blinkOn(g) {
-    return this.reducedMotion || g.t % 1.2 < 0.8;
+    return this.reducedMotion || g.t % 1.6 < 1.1;
   }
 
   drawTitle(g) {
